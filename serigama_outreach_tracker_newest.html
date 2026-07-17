@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Serigama TikTok Shop Affiliate Outreach Tracker</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; background:#f4f5f7; margin:0; padding:0; color:#161823; }
+  header { background:#161823; color:#fff; padding:20px 30px; }
+  header h1 { margin:0; font-size:22px; }
+  header p { margin:6px 0 0; color:#c9c9d1; font-size:13px; }
+  .container { padding:20px 30px; }
+  .card { background:#fff; border-radius:10px; padding:18px 20px; margin-bottom:18px; box-shadow:0 1px 3px rgba(0,0,0,0.08); }
+  .card h2 { margin:0 0 10px; font-size:16px; }
+  textarea { width:100%; min-height:90px; padding:10px; border-radius:8px; border:1px solid #ddd; font-size:14px; resize:vertical; }
+  .summary-grid { display:flex; gap:14px; flex-wrap:wrap; }
+  .stat-box { flex:1; min-width:110px; background:#fafafa; border-radius:8px; padding:12px; text-align:center; border:1px solid #eee; }
+  .stat-box .num { font-size:22px; font-weight:700; }
+  .stat-box .label { font-size:12px; color:#666; margin-top:4px; }
+  .toolbar { display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
+  .toolbar input, .toolbar select { padding:8px 10px; border-radius:6px; border:1px solid #ddd; font-size:13px; }
+  .toolbar input { flex:1; min-width:200px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; background:#fff; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #eee; white-space:nowrap; }
+  th { background:#fafafa; position:sticky; top:0; }
+  .profile-btn { background:#fe2c55; color:#fff; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px; }
+  .profile-btn:hover { background:#e0264a; }
+  select.status { padding:5px 8px; border-radius:6px; border:1px solid #ccc; font-size:12px; }
+  select.status.notsent { background:#f0f0f0; }
+  select.status.reached { background:#ffe0cc; }
+  select.status.sent { background:#fff4cc; }
+  select.status.replied { background:#d9ecff; }
+  select.status.accepted { background:#d6f5d6; }
+  .table-wrap { max-height:600px; overflow:auto; border:1px solid #eee; border-radius:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Serigama TikTok Shop Affiliate Outreach Tracker</h1>
+  <p>Filters: GMV &gt; RM900 (proxy: RM1K-RM10K + RM10K+) | Items sold &gt; 30 (proxy: 100-1,000 + 1,000+) | Engagement &ge; 1% | Est. post rate: Better tier | Niche: Health &amp; Wellness, Baby &amp; Maternity, Beauty &amp; Personal Care</p>
+</header>
+<div class="container">
+  <div class="card">
+    <h2>Add new creators (paste Claude in Chrome's reply here)</h2>
+    <p style="font-size:13px; color:#666; margin:0 0 8px;">Paste the CSV Claude in Chrome replies with — header row optional. No file needed.</p>
+    <textarea id="importBox" placeholder="handle,name,niche,followers,gmv,itemsSold,avgViews,engagement
+janedoe,Jane Doe,Health,5.2K,RM12K,320,540,2.1%"></textarea>
+    <div style="margin-top:8px;">
+      <button class="profile-btn" id="importBtn">Add to list</button>
+      <span id="importNote" style="font-size:12px; color:#666; margin-left:10px;"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Daily update prompt for Claude in Chrome</h2>
+    <p style="font-size:13px; color:#666; margin:0 0 10px;">Today: <strong id="todayLabel"></strong></p>
+
+    <div style="display:flex; gap:14px; flex-wrap:wrap; margin-bottom:10px;">
+      <div style="flex:1; min-width:140px;">
+        <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">GMV at least (RM)</label>
+        <input type="number" id="fGmv" placeholder="e.g. 900" style="width:100%; padding:8px; border-radius:6px; border:1px solid #ddd;">
+      </div>
+      <div style="flex:1; min-width:140px;">
+        <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">GMV per product at least (RM)</label>
+        <input type="number" id="fGmvProduct" placeholder="e.g. 18" style="width:100%; padding:8px; border-radius:6px; border:1px solid #ddd;">
+      </div>
+      <div style="flex:1; min-width:140px;">
+        <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Creators to reach today</label>
+        <input type="number" id="fTarget" placeholder="e.g. 100" style="width:100%; padding:8px; border-radius:6px; border:1px solid #ddd;">
+        <div id="fTargetWarning" style="font-size:11px; color:#b45309; margin-top:4px; display:none;">⚠️ Above ~80–100/day on one account raises spam-flag risk. Consider spacing sends across the day or splitting across team members.</div>
+      </div>
+      <div style="flex:1; min-width:120px;">
+        <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Handle starts with</label>
+        <select id="fAlpha" style="width:100%; padding:8px; border-radius:6px; border:1px solid #ddd;">
+          <option value="">Any letter</option>
+        </select>
+      </div>
+      <div style="flex:1; min-width:140px;">
+        <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Followers at least</label>
+        <input type="number" id="fFollowers" placeholder="e.g. 1000" style="width:100%; padding:8px; border-radius:6px; border:1px solid #ddd;">
+      </div>
+      <div style="flex:1; min-width:140px;">
+        <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Items sold at least</label>
+        <input type="number" id="fItems" placeholder="e.g. 30" style="width:100%; padding:8px; border-radius:6px; border:1px solid #ddd;">
+      </div>
+    </div>
+
+    <div style="margin-bottom:10px;">
+      <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Engagement rate at least: <span id="fEngageVal">1%</span></label>
+      <input type="range" id="fEngage" min="0" max="15" step="0.5" value="1" style="width:100%;">
+      <div style="flex:1; min-width:140px;">
+        <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Duplicate-check history</label>
+        <select id="fDedupWindow" style="width:100%; padding:8px; border-radius:6px; border:1px solid #ddd;">
+          <option value="all">All time (safest, longest list)</option>
+          <option value="30">Last 30 days</option>
+          <option value="14">Last 14 days</option>
+          <option value="7">Last 7 days (fastest)</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label style="font-size:12px; font-weight:600; display:block; margin-bottom:6px;">Niche</label>
+      <div style="display:flex; flex-wrap:wrap; gap:12px;">
+        <label style="font-size:13px; display:flex; align-items:center; gap:5px;"><input type="checkbox" class="fNiche" value="Health & Wellness" checked> Health & Wellness</label>
+        <label style="font-size:13px; display:flex; align-items:center; gap:5px;"><input type="checkbox" class="fNiche" value="Baby & Maternity"> Baby & Maternity</label>
+        <label style="font-size:13px; display:flex; align-items:center; gap:5px;"><input type="checkbox" class="fNiche" value="Beauty & Personal Care"> Beauty & Personal Care</label>
+        <label style="font-size:13px; display:flex; align-items:center; gap:5px;"><input type="checkbox" class="fNiche" value="Fashion & Accessories"> Fashion & Accessories</label>
+        <label style="font-size:13px; display:flex; align-items:center; gap:5px;"><input type="checkbox" class="fNiche" value="Home & Lifestyle"> Home & Lifestyle</label>
+        <label style="font-size:13px; display:flex; align-items:center; gap:5px;"><input type="checkbox" class="fNiche" value="Food & Beverage"> Food & Beverage</label>
+        <label style="font-size:13px; display:flex; align-items:center; gap:5px;"><input type="checkbox" class="fNiche" value="Sports & Outdoor / Fitness"> Sports & Outdoor / Fitness</label>
+        <label style="font-size:13px; display:flex; align-items:center; gap:5px;"><input type="checkbox" class="fNiche" value="Consumer Electronics"> Consumer Electronics</label>
+        <label style="font-size:13px; display:flex; align-items:center; gap:5px;"><input type="checkbox" class="fNiche" value="Pet Supplies"> Pet Supplies</label>
+      </div>
+      <input id="fNicheCustom" type="text" placeholder="Other niche, comma separated" style="margin-top:8px; width:100%; padding:8px; border-radius:6px; border:1px solid #ddd;">
+    </div>
+
+    <button class="profile-btn" id="genPromptBtn" style="background:#161823;">Generate today's prompt</button>
+    <button class="profile-btn" id="copyPromptBtn" style="background:#666;">Copy prompt</button>
+    <div style="font-size:11px; color:#666; margin-top:6px;">Note: trimming the duplicate-check window only shortens what's sent to Claude in Chrome — "Add to list" below still checks against your FULL history regardless, so you stay protected either way.</div>
+    <textarea id="promptOutput" style="margin-top:10px; min-height:140px; font-size:13px;" readonly></textarea>
+  </div>
+  <div class="card">
+    <h2>Message template</h2>
+    <textarea id="template"></textarea>
+  </div>
+  <div class="card">
+    <h2>Progress summary</h2>
+    <div class="summary-grid" id="summary"></div>
+    <div style="margin-top:14px;">
+      <button class="profile-btn" id="exportExcelBtn" style="background:#161823;">Copy for Excel (KOC Summary 2026 format)</button>
+      <button class="profile-btn" id="resetExportBtn" style="background:#999;">Reset export history</button>
+      <span id="exportNote" style="font-size:12px; color:#666; margin-left:10px;"></span>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Creators (<span id="count"></span>)</h2>
+    <div class="toolbar">
+      <input type="text" id="search" placeholder="Search by handle, name, or niche...">
+      <select id="statusFilter">
+        <option value="">All statuses</option>
+        <option value="notsent">Not sent</option>
+        <option value="reached">Reached</option>
+        <option value="sent">Sent</option>
+        <option value="replied">Replied</option>
+        <option value="accepted">Accepted</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Creator</th><th>Niche</th><th>Followers</th><th>GMV</th><th>Items sold</th><th>Avg views</th><th>Engagement</th><th>Added</th><th>Profile</th><th>Message</th><th>Status</th><th>First Reached</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    </div>
+  </div>
+</div>
+<script>
+const baseCreators = [["peidhw","Pei Wellness","Health","1.7K","RM47.4K","1.4K","268","1.6%"],["hellomonsterssss","CIKGU SURAYA","Health","1.8K","RM21.7K","800","53","2.3%"],["liyasukaracun","Lieya","Health","5.4K","RM10K+","1.3K","215","1.7%"],["nblhrzm","Amirah | Nutritionist","Health","26.1K","RM10K+","3.1K","794","1.5%"],["miekaaslife","Mieka","Health","14.2K","RM61.9K","2.1K","74","1.5%"],["ehh.aqiem","Luckiboy","Health","16.8K","RM10K+","2.6K","2","1.5%"],["aiyubeauty","AIYU","Health","7.4K","RM10K+","740","171","1.9%"],["sara22_here","Sara Glow Up","Health","15.1K","RM94.1K","2.2K","514","2.2%"],["aralinrizal","Aralin","Health","2.6K","RM16.4K","538","33","4.6%"],["amirul.ramli","AmirulRamli | MentalHealth","Health","460.7K","RM98.4K","1.3K","5.2K","9.3%"],["itsme.kaknis","ANYSS HUSIN","Health","12.8K","RM10K+","777","158","3.5%"],["queencahhh_","Queencahhh","Health","13.7K","RM15.8K","658","109","3.0%"],["niknrsyhadaaa","ssyuhada","Health","3.5K","RM15.4K","779","279","4.7%"],["nhid.ar","DrHidayah.Official","Health","7.1K","RM10K+","567","76","1.7%"],["mindset.sihat","mindset.sihat","Health","20.6K","RM40.6K","794","1.9K","1.4%"],["pharmacistmcarerx","Pharmacist M Care","Health","38.3K","RM10K+","1.7K","644","1.0%"],["uncleoon","Uncle Oon","Health","12.9K","RM99K","743","255","2.1%"],["msyinnnn986","LabuPink Shop","Health","7.6K","RM26.5K","1.1K","145","2.1%"],["aurasihathq","AuraSihat HQ","Health","1.7K","RM32.9K","481","866","1.1%"],["wafaafifa_","wafa.afifa","Health","17.4K","RM10K+","1.4K","161","3.0%"],["bellaismailll","Bella Ismail","Health","31.2K","RM153.6K","3.1K","61","1.8%"],["rabithahsanapi","Rabithah | Mindtropic Eskayvie","Health","13.3K","RM79.4K","578","78","1.9%"],["didee454","Didie","Health","1.5K","RM10K+","464","31","1.5%"],["nekpah64","NekPah64","Health","6.1K","RM16K","508","106","2.1%"],["pakdinsihat","Pak Din Sihat","Health","17.5K","RM12.7K","418","446","2.1%"],["iammr.noodle","Mr Noodle","Health","2.6K","RM15.6K","498","476","2.4%"],["akakbambam08","Kakbam je","Health","35K","RM19.9K","802","123","1.1%"],["wereverse","HafizAziz","Health","4.2K","RM25K","369","411","1.2%"],["sifupat","SifuPat","Health","14.9K","RM58.8K","1.5K","215","1.5%"],["auraarizqi","Aura","Health","1.4K","RM10K+","903","322","1.8%"],["syidahexcelprodmfk","ImanNazayuida","Health","2.3K","RM20.9K","245","181","1.6%"],["missida01","Miss ida","Health","2.5K","RM10.6K","192","20","2.4%"],["ainul_alfateh","Mrs Affiliate","Health","2.2K","RM10K+","674","38","1.7%"],["faey_zah","faey_zah","Health","8.7K","RM10K+","299","328","3.6%"],["emavelous","KekmaKiyut","Health","3.1K","RM10K+","1.1K","453","1.7%"],["lauraayum01","Laura","Health","2.4K","RM33.9K","663","105","2.7%"],["ashashopper","As TiktokShop","Health","6.6K","RM10K+","266","118","2.3%"],["aldeals_","aldeals_","Health","3.5K","RM10K+","228","245","1.1%"],["norosz.leo","NOROSZ","Health","4.9K","RM22.3K","338","8","14.0%"],["shoorabeauty","shoora point","Health","8K","RM10K+","277","362","5.7%"],["jusqasia_hq","jusqasia_hq","Health","23.2K","RM12.4K","327","133","1.1%"],["minalee0908","Mina LeeAZ","Health","29.1K","RM10K+","445","696","1.8%"],["lyratara93","LYRA BEAUTY MATTER","Health","43.9K","RM10K+","1.3K","224","2.0%"],["siewmay88","Siew May | Vitahealth","Health","10.8K","RM14.1K","260","151","1.3%"],["nrf_53","farishaaa","Health","24.1K","RM37.2K","883","151","2.6%"],["syidahexceldmfk","SyirenNaz","Health","4.1K","RM10K+","354","168","2.4%"],["qilahamzah","Qila | sukasihatwangi","Health","4.2K","RM12.1K","305","22","2.4%"],["ikaizzaty2","Ika | Racun Tiktok","Health","5K","RM16.1K","336","145","2.0%"],["nadzirahzul","SufiNad","Health","1.5K","RM10K+","183","142","3.2%"],["surirumah91","Kedaimommy91","Health","16.5K","RM39.1K","922","27","1.6%"],["tengku.iman1511","Tengku Iman","Health","4.4K","RM20.2K","255","656","1.1%"],["faa_empireshop","Faanaz","Health","12.5K","RM10K+","1.7K","83","1.4%"],["aznieyqayyum","puan niey shop","Health","6.5K","RM10K+","2K","78","7.5%"],["kakchenta98","Kak Chenta","Health","17.8K","RM16.4K","134","108","2.4%"],["izleenn_","faraaa","Health","1.9K","RM10K+","1.2K","1.3K","2.6%"],["mamiella_store2","mamiella_store2","Health","2.9K","RM50.1K","483","129","1.0%"],["martina.biomedicine","MARTINA | BIOMEDICINE","Health","5.9K","RM15.7K","168","219","1.6%"],["naddy_2312","Kak Nad","Health","4K","RM10K+","700","156","3.3%"],["kaklinahmad","KAK LIN AHMAD","Health","12.6K","RM10K+","199","181","2.7%"],["themum.life","HeyGie","Health","521","RM10K+","464","26","1.4%"],["wiwin.bollmixdance","WIWIN BOLLMIXDANCE","Health","1.9M","RM10K+","4.1K","8.8K","3.6%"],["cikputcantikdansihat","CikPut | Cantik Dan Sihat","Health","3.6K","RM10K+","250","11","2.4%"],["zatiirosli","zatirosli | 68routine","Health","2.3K","RM12.6K","460","2.1K","2.9%"],["itsmenashhhhhhhh","itsmenashhhhhhhh","Health","3.8K","RM13.8K","395","25","7.1%"],["amyrulmokhtar8","Amir Mokhtar","Health","15K","RM13.4K","546","151","1.1%"],["coachakmal","Bukan Pakar Bina Otot","Health","80.9K","RM69.4K","2.1K","1.8K","2.4%"],["bestbroshop","B-B Shop","Health","17.5K","RM19.4K","1K","548","2.9%"],["akmaazwa","Kak Wawa","Health","12K","RM10K+","931","105","2.6%"],["mamaaeylah","mama eylah","Health","1.4K","RM10K+","758","9","1.5%"],["diana.johor","Diana.Johor","Health","4.7K","RM10K+","308","81","3.0%"],["itsamirulx","Amirul | Meon","Beauty & Personal Care","6.4K","RM17.7K","277","52","2.9%"],["glowingfish313","glowingfish","Health","3.9K","RM85.5K","548","185","1.6%"],["velisse_noir","velisse_","Health","1.5K","RM10K+","213","46","2.2%"],["ayie_232","shaari","Health","4.1K","RM11.4K","322","197","1.1%"],["nrulnazieha","Ziehaa","Health","4.1K","RM10K+","494","217","1.3%"],["unbothhhered","Unbothered","Health","1.7K","RM19.2K","564","299","1.9%"],["esyfiaa","DrLovez","Health","6.8K","RM43.5K","1.5K","4.4K","1.6%"],["zonaselamat","Zona Selamat","Health","98.1K","RM10K+","8.2K","1.7K","1.3%"],["rohasliza.ab","Teacher Liza | Moms & Suri House","Health","13.7K","RM66K","620","117","1.5%"],["ika_shazana91","Ika Shazana","Health","4.9K","RM12.6K","511","22","2.0%"],["zahra_minishop","Siti_Zafirah","Health","9.7K","RM20.3K","783","132","1.7%"],["dhewilee","dhewilee","Health","2.3K","RM33.7K","1.1K","186","1.2%"],[".noraida","siti_noraida","Health","5.9K","RM13K","533","59","5.8%"],["hajaraswaq","S.H.L","Health","2.5K","RM11.5K","554","58","1.8%"],["cikya_shop","Cikya shop","Health","9K","RM10.7K","492","930","2.3%"],["nurunkamaruddin","Nurun Kamaruddin","Health","2K","RM11.8K","199","37","2.6%"],["maymaysolution","MAYMAY SOLUTION","Health","84.8K","RM10K+","152","63","3.6%"],["jacky.pua","MOTA recommend","Health","3.4K","RM10K+","473","78","2.0%"],["aainnnn.nn","aainnnn","Health","4.3K","RM11.7K","534","25","1.7%"],["aimancengey","Aiman Cengey","Health","573.4K","RM10K+","9.7K","6.3K","1.6%"],["storeco25","Storecomy","Health","13.5K","RM10K+","1K","855","2.0%"],["jangansihat","jangansihat","Health","1.7K","RM12.7K","554","273","1.1%"],["shanuofficial001","Shanu Official","Health","325.2K","RM68.9K","2.4K","1.6K","1.9%"],["goyangshop","goyangshop","Health","9.3K","RM157.3K","839","222","1.6%"],["mirakemei","Mira Love","Health","12.3K","RM10K+","211","57","1.2%"],["myakay.thi44","Myakaythi","Health","5.6K","RM10K+","865","2","1.6%"],["linaanor","Lina","Health","3.1K","RM10K+","5.2K","35","2.2%"],["khenglim775","Kheng Lim 775","Health","22.7K","RM132.9K","7.5K","793","2.3%"],["anddelinegrraceee","Mummyshark","Health","16.6K","RM10K+","631","1.8K","7.2%"],["mizzira87","CurveLadyPlus Hq","Health","558.1K","RM205.2K","2.4K","482","1.3%"]];
+
+const EXTRA_CREATORS_KEY = 'serigama_outreach_extracreators_v1';
+function loadExtraCreators(){
+  try { return JSON.parse(localStorage.getItem(EXTRA_CREATORS_KEY)) || []; } catch(e){ return []; }
+}
+function saveExtraCreators(arr){ localStorage.setItem(EXTRA_CREATORS_KEY, JSON.stringify(arr)); }
+let extraCreators = loadExtraCreators();
+let creators = baseCreators.concat(extraCreators);
+
+const TEMPLATE_KEY = 'serigama_outreach_template_v1';
+const STATUS_KEY = 'serigama_outreach_status_v1';
+const STATUS_DATE_KEY = 'serigama_outreach_statusdate_v1';
+const EXPORTED_KEY = 'serigama_outreach_exported_v1';
+const DEFAULT_TEMPLATE = "Hi {name} \uD83D\uDC4B\uD83C\uDFFB\n\nSaya Seri dari Serigama, jenama kesihatan & penjagaan badan berasaskan Gamat \uD83C\uDF3F\n\nKami tertarik dengan content anda dan rasa anda sangat sesuai untuk kempen Serigama \u2728\n\nKami ingin memperkenalkan produk best seller kami \u2014 Jeli Gamat, Gel Gamat & Minyak Urut yang diperbuat daripada ekstrak Gamat premium Langkawi \uD83C\uDF0A\n\nAntara manfaatnya:\n\u2705 Mempercepatkan pemulihan luka (luka selepas czer, luka kemalangan)\n\u2705 Membantu masalah kulit (eczema & psoriasis)\n\u2705 Membantu masalah dalaman (asma, gastric, abdomen)\n\u2705 Menguatkan sistem imun badan\n\n100% organik, Halal & diluluskan KKM \uD83D\uDC9A\n\n\uD83C\uDF81 Anda akan menerima:\n\u2728 Produk untuk dicuba & review\n\u2728 Komisen setiap jualan\n\u2728 Kebebasan hasilkan content ikut gaya sendiri \uD83C\uDFAC\n\nBoleh saya tahu jika anda berminat untuk Gift Review collaboration bersama Serigama? \uD83D\uDE0A";
+
+// Safety net: remove duplicate handles (case-insensitive) in case Claude in Chrome adds a repeat.
+// Keeps the first occurrence and shows a note if any were caught.
+let dedupCount = 0;
+(function dedupeCreators(){
+  const seen = new Set();
+  for (let i = creators.length - 1; i >= 0; i--) {
+    const h = (creators[i][0] || '').toLowerCase();
+    if (seen.has(h)) { creators.splice(i, 1); dedupCount++; }
+    else seen.add(h);
+  }
+  const baseSet = new Set(baseCreators);
+  extraCreators = creators.filter(c => !baseSet.has(c));
+  saveExtraCreators(extraCreators);
+})();
+
+function loadStatuses(){
+  try { return JSON.parse(localStorage.getItem(STATUS_KEY)) || {}; } catch(e){ return {}; }
+}
+function saveStatuses(s){ localStorage.setItem(STATUS_KEY, JSON.stringify(s)); }
+let statuses = loadStatuses();
+
+function loadStatusDates(){
+  try { return JSON.parse(localStorage.getItem(STATUS_DATE_KEY)) || {}; } catch(e){ return {}; }
+}
+function saveStatusDates(s){ localStorage.setItem(STATUS_DATE_KEY, JSON.stringify(s)); }
+let statusDates = loadStatusDates();
+
+function loadExported(){
+  try { return JSON.parse(localStorage.getItem(EXPORTED_KEY)) || {}; } catch(e){ return {}; }
+}
+function saveExported(s){ localStorage.setItem(EXPORTED_KEY, JSON.stringify(s)); }
+let exported = loadExported();
+
+const templateEl = document.getElementById('template');
+templateEl.value = localStorage.getItem(TEMPLATE_KEY) || DEFAULT_TEMPLATE;
+templateEl.addEventListener('input', () => localStorage.setItem(TEMPLATE_KEY, templateEl.value));
+
+function renderSummary(){
+  const counts = { notsent:0, reached:0, sent:0, replied:0, accepted:0 };
+  creators.forEach(c => { const s = statuses[c[0]] || 'notsent'; counts[s] = (counts[s]||0)+1; });
+  const labels = { notsent:'Not sent', reached:'Reached', sent:'Sent', replied:'Replied', accepted:'Accepted' };
+  document.getElementById('summary').innerHTML = '';
+  Object.keys(labels).forEach(k => {
+    const div = document.createElement('div');
+    div.className = 'stat-box';
+    const num = document.createElement('div'); num.className='num'; num.textContent = counts[k];
+    const lab = document.createElement('div'); lab.className='label'; lab.textContent = labels[k];
+    div.appendChild(num); div.appendChild(lab);
+    document.getElementById('summary').appendChild(div);
+  });
+}
+
+function renderRows(){
+  const searchVal = document.getElementById('search').value.toLowerCase();
+  const statusVal = document.getElementById('statusFilter').value;
+  const tbody = document.getElementById('rows');
+  tbody.innerHTML = '';
+  let shown = 0;
+  creators.forEach(c => {
+    const [handle, name, niche, followers, gmv, itemsSold, avgViews, engagement, dateAdded] = c;
+    const status = statuses[handle] || 'notsent';
+    if (statusVal && status !== statusVal) return;
+    const hay = (handle+' '+name+' '+niche).toLowerCase();
+    if (searchVal && hay.indexOf(searchVal) === -1) return;
+    shown++;
+    const tr = document.createElement('tr');
+
+    const tdCreator = document.createElement('td');
+    tdCreator.textContent = '@' + handle + ' (' + name + ')';
+    tr.appendChild(tdCreator);
+
+    [niche, followers, gmv, itemsSold, avgViews, engagement].forEach(val => {
+      const td = document.createElement('td');
+      td.textContent = val;
+      tr.appendChild(td);
+    });
+
+    const tdAdded = document.createElement('td');
+    tdAdded.textContent = dateAdded || '—';
+    tr.appendChild(tdAdded);
+
+    const tdProfile = document.createElement('td');
+    const btn = document.createElement('button');
+    btn.className = 'profile-btn';
+    btn.textContent = 'Open Profile';
+    btn.addEventListener('click', () => window.open('https://www.tiktok.com/@' + handle, '_blank'));
+    tdProfile.appendChild(btn);
+    tr.appendChild(tdProfile);
+
+    const tdMsg = document.createElement('td');
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'profile-btn';
+    copyBtn.style.background = '#161823';
+    copyBtn.textContent = 'Copy message';
+    copyBtn.addEventListener('click', async () => {
+      const personalized = templateEl.value.replace(/{name}/g, name);
+      try {
+        await navigator.clipboard.writeText(personalized);
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => copyBtn.textContent = 'Copy message', 1200);
+      } catch (e) {
+        alert(personalized);
+      }
+    });
+    tdMsg.appendChild(copyBtn);
+    tr.appendChild(tdMsg);
+
+    const tdStatus = document.createElement('td');
+    const sel = document.createElement('select');
+    sel.className = 'status ' + status;
+    [['notsent','Not sent'],['reached','Reached'],['sent','Sent'],['replied','Replied'],['accepted','Accepted']].forEach(([val,label]) => {
+      const opt = document.createElement('option');
+      opt.value = val; opt.textContent = label;
+      if (val === status) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', () => {
+      statuses[handle] = sel.value;
+      saveStatuses(statuses);
+      if (sel.value === 'notsent') {
+        delete statusDates[handle]; // reset only if explicitly moved back to Not sent
+      } else if (!statusDates[handle]) {
+        statusDates[handle] = formatToday(); // auto-fills with today only if empty — edit the date field directly if the real outreach happened on an earlier date
+      }
+      saveStatusDates(statusDates);
+      sel.className = 'status ' + sel.value;
+      dateInput.value = statusDates[handle] || '';
+      renderSummary();
+    });
+    tdStatus.appendChild(sel);
+    tr.appendChild(tdStatus);
+
+    const tdStatusDate = document.createElement('td');
+    const dateInput = document.createElement('input');
+    dateInput.type = 'text';
+    dateInput.value = statusDates[handle] || '';
+    dateInput.placeholder = 'e.g. 10 July 2026';
+    dateInput.style.cssText = 'width:120px; padding:5px 6px; border-radius:6px; border:1px solid #ccc; font-size:12px;';
+    dateInput.addEventListener('change', () => {
+      if (dateInput.value.trim()) {
+        statusDates[handle] = dateInput.value.trim();
+      } else {
+        delete statusDates[handle];
+      }
+      saveStatusDates(statusDates);
+    });
+    tdStatusDate.appendChild(dateInput);
+    tr.appendChild(tdStatusDate);
+
+    tbody.appendChild(tr);
+  });
+  document.getElementById('count').textContent = shown + ' / ' + creators.length;
+}
+
+function parseFollowersToNumber(str){
+  if (!str) return '';
+  const s = String(str).trim().toUpperCase();
+  const num = parseFloat(s.replace(/[^\d.]/g, ''));
+  if (isNaN(num)) return '';
+  if (s.includes('M')) return Math.round(num * 1000000);
+  if (s.includes('K')) return Math.round(num * 1000);
+  return Math.round(num);
+}
+
+function mapStatusToOutreach(status){
+  const map = { notsent: 'Not Contacted', reached: 'Reached Out', sent: 'Sent Out', replied: 'Responded', accepted: 'Accepted' };
+  return map[status] || 'Reached Out';
+}
+
+function parseMonthYear(dateAdded){
+  if (!dateAdded) return { month: '', year: '' };
+  const parts = dateAdded.split(' '); // e.g. "15 July 2026"
+  if (parts.length === 3) return { month: parts[1], year: parts[2] };
+  return { month: '', year: '' };
+}
+
+document.getElementById('exportExcelBtn').addEventListener('click', async () => {
+  const header = ['Month','Date Reach Out','Date Sent Out','Creator Username','Followers','Outreach Status','Product Sent','Parcel Received','Current Status','Notes','Year'];
+  const rows = [header.join('\t')];
+  let count = 0;
+  let skipped = 0;
+  const newlyExported = [];
+  creators.forEach(c => {
+    const [handle, name, niche, followers, gmv, itemsSold, avgViews, engagement, dateAdded] = c;
+    const status = statuses[handle] || 'notsent';
+    if (status === 'notsent' || status === 'reached') return; // only export Sent, Replied, or Accepted — Reached may already exist in a past sheet
+    if (exported[handle]) { skipped++; return; } // already copied to Excel before — skip to avoid duplicate rows
+    const { month, year } = parseMonthYear(dateAdded);
+    const outreachStatus = mapStatusToOutreach(status);
+    const actualStatusDate = statusDates[handle] || '';
+    const usernameCell = `=HYPERLINK("https://www.tiktok.com/@${handle}","${handle}")`;
+    const row = [
+      month, dateAdded || '', actualStatusDate, usernameCell, parseFollowersToNumber(followers),
+      outreachStatus, '', '', outreachStatus, '', year || '2026'
+    ];
+    rows.push(row.join('\t'));
+    newlyExported.push(handle);
+    count++;
+  });
+  const tsv = rows.join('\n');
+  try {
+    await navigator.clipboard.writeText(tsv);
+    newlyExported.forEach(h => exported[h] = true);
+    saveExported(exported);
+    const skippedNote = skipped > 0 ? ` (${skipped} already exported before, skipped)` : '';
+    document.getElementById('exportNote').textContent = count > 0
+      ? `Copied ${count} new creator${count > 1 ? 's' : ''} — paste under your last row in "KOC Summary 2026".${skippedNote}`
+      : `Nothing new to export — everyone reached out to has already been copied before.${skippedNote}`;
+  } catch (e) {
+    alert(tsv);
+  }
+});
+
+document.getElementById('resetExportBtn').addEventListener('click', () => {
+  if (!confirm('This will mark everyone as "not yet exported," so your next Excel copy will include all previously-exported creators again. Use this only if you need to redo the sheet. Continue?')) return;
+  exported = {};
+  saveExported(exported);
+  document.getElementById('exportNote').textContent = 'Export history cleared — next copy will include everyone again.';
+});
+
+document.getElementById('search').addEventListener('input', renderRows);
+document.getElementById('statusFilter').addEventListener('change', renderRows);
+
+function formatToday(){
+  const d = new Date();
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+function updateTodayLabel(){
+  document.getElementById('todayLabel').textContent = formatToday();
+}
+updateTodayLabel();
+setInterval(updateTodayLabel, 60000); // re-check every minute in case the tab is left open past midnight
+document.addEventListener('visibilitychange', () => { if (!document.hidden) updateTodayLabel(); }); // also refresh whenever you switch back to this tab
+
+const alphaSelect = document.getElementById('fAlpha');
+'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(letter => {
+  const opt = document.createElement('option');
+  opt.value = letter; opt.textContent = letter;
+  alphaSelect.appendChild(opt);
+});
+
+const engageSlider = document.getElementById('fEngage');
+const engageVal = document.getElementById('fEngageVal');
+engageSlider.addEventListener('input', () => { engageVal.textContent = engageSlider.value + '%'; });
+
+document.getElementById('fTarget').addEventListener('input', (e) => {
+  const val = parseInt(e.target.value, 10) || 0;
+  document.getElementById('fTargetWarning').style.display = val > 80 ? 'block' : 'none';
+});
+
+document.getElementById('importBtn').addEventListener('click', () => {
+  const raw = document.getElementById('importBox').value;
+  const rawLines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+  const looksLikeHeader = rawLines.length > 0 && /handle/i.test(rawLines[0]) && /name/i.test(rawLines[0]);
+  const lines = looksLikeHeader ? rawLines.slice(1) : rawLines;
+  const today = formatToday();
+  let added = 0, dupes = 0;
+  const existingHandlesLower = new Set(creators.map(c => (c[0] || '').toLowerCase()));
+
+  lines.forEach(line => {
+    const parts = line.split(',').map(p => p.trim().replace(/^"|"$/g, ''));
+    if (parts.length < 2) return;
+    const [handle, name, niche, followers, gmv, itemsSold, avgViews, engagement] = parts;
+    const h = (handle || '').replace(/^@/, '');
+    if (!h) return;
+    if (existingHandlesLower.has(h.toLowerCase())) { dupes++; return; }
+    const row = [h, name || h, niche || '', followers || '', gmv || '', itemsSold || '', avgViews || '', engagement || '', today];
+    creators.push(row);
+    extraCreators.push(row);
+    existingHandlesLower.add(h.toLowerCase());
+    added++;
+  });
+
+  saveExtraCreators(extraCreators);
+  document.getElementById('importBox').value = '';
+  document.getElementById('importNote').textContent = `Added ${added} new creator${added !== 1 ? 's' : ''}${dupes > 0 ? ` (${dupes} duplicate${dupes !== 1 ? 's' : ''} skipped)` : ''}.`;
+  renderSummary();
+  renderRows();
+});
+
+document.getElementById('genPromptBtn').addEventListener('click', () => {
+  const today = formatToday();
+  const dedupWindow = document.getElementById('fDedupWindow').value;
+  let handlesForDedup = creators;
+  if (dedupWindow !== 'all') {
+    const days = parseInt(dedupWindow, 10);
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - days);
+    handlesForDedup = creators.filter(c => {
+      const dateAdded = c[8];
+      if (!dateAdded) return true; // no date recorded — keep it to be safe
+      const d = new Date(dateAdded);
+      return isNaN(d) ? true : d >= cutoff;
+    });
+  }
+  const existingHandles = handlesForDedup.map(c => '@' + c[0]).join(', ');
+  const gmv = document.getElementById('fGmv').value.trim();
+  const gmvProduct = document.getElementById('fGmvProduct').value.trim();
+  const target = document.getElementById('fTarget').value.trim();
+  const alpha = document.getElementById('fAlpha').value;
+  const followers = document.getElementById('fFollowers').value.trim();
+  const items = document.getElementById('fItems').value.trim();
+  const engage = engageSlider.value;
+  const niches = Array.from(document.querySelectorAll('.fNiche:checked')).map(el => el.value);
+  const customNiches = document.getElementById('fNicheCustom').value.split(',').map(s => s.trim()).filter(Boolean);
+  niches.push(...customNiches);
+
+  const reqs = [];
+  if (gmv) reqs.push(`- GMV (total): at least RM${gmv}`);
+  if (gmvProduct) reqs.push(`- GMV per product: at least RM${gmvProduct}`);
+  if (followers) reqs.push(`- Followers: at least ${followers}`);
+  if (items) reqs.push(`- Items sold: at least ${items}`);
+  reqs.push(`- Engagement rate: at least ${engage}%`);
+  if (niches.length) reqs.push(`- Niche: ${niches.join(' or ')}`);
+  if (niches.length) {
+    reqs.push(`- IMPORTANT for category selection: tick ONLY the main category checkbox for each niche listed above (e.g. click just "Health & Wellness" once) rather than opening it and clicking every sub-category individually — most category filters auto-select all sub-categories when you tick the main one. Do NOT select any other main categories or their sub-categories beyond what's listed above.`);
+  }
+  if (alpha) reqs.push(`- Creator handle/name starting with the letter "${alpha}" (use Seller Centre's A-Z or name search if available)`);
+
+  let prompt = `Search Seller Centre for creators matching ALL of these requirements:\n${reqs.join('\n')}\n\n`;
+  prompt += `Speed tip: extract the data directly from the search results table/list view — do NOT open each creator's individual profile page one by one, since that's what makes this slow. Only visit an individual profile if a required field genuinely isn't visible in the table itself.\n\n`;
+  if (target) {
+    prompt += `I want to reach out to ${target} creators today — stop once you have that many new matches.\n\n`;
+    if (parseInt(target, 10) > 80) {
+      prompt += `Note: I'll be sending these DMs myself in spaced-out batches across the day (not all at once) to stay within safe TikTok messaging limits.\n\n`;
+    }
+  }
+  prompt += `Skip anyone already in my existing list (do not duplicate these handles): ${existingHandles}\n\n`;
+  prompt += `For each new matching creator, reply with a row in this exact CSV column order, directly here in the chat (do NOT create or edit any file):\nhandle,name,niche,followers,gmv,itemsSold,avgViews,engagement\n\nDo not send any messages — just extract and list the new creators.`;
+
+  document.getElementById('promptOutput').value = prompt;
+});
+
+document.getElementById('copyPromptBtn').addEventListener('click', async () => {
+  const text = document.getElementById('promptOutput').value;
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    const btn = document.getElementById('copyPromptBtn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy prompt', 1200);
+  } catch (e) { alert(text); }
+});
+
+renderSummary();
+renderRows();
+if (dedupCount > 0) {
+  const notice = document.createElement('div');
+  notice.style.cssText = 'background:#fff4cc; border:1px solid #f0d264; border-radius:8px; padding:10px 14px; margin:0 30px 18px; font-size:13px;';
+  notice.textContent = `⚠️ Found and removed ${dedupCount} duplicate creator${dedupCount > 1 ? 's' : ''} (same handle appeared more than once). The list below is now clean.`;
+  document.querySelector('.container').prepend(notice);
+}
+</script>
+</body>
+</html>
